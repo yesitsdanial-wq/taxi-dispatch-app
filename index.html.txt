@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taxi Dispatch</title>
+
+<style>
+body {
+  font-family: Arial;
+  background: linear-gradient(135deg, #ffb347, #ffcc33);
+  padding: 15px;
+  color: #000;
+}
+
+h2 {
+  text-align: center;
+}
+
+input {
+  width: 100%;
+  padding: 12px;
+  margin: 6px 0;
+  font-size: 16px;
+}
+
+button {
+  padding: 10px;
+  margin: 5px 3px;
+  font-size: 14px;
+  border-radius: 6px;
+}
+
+.section {
+  margin-top: 10px;
+}
+
+.box {
+  padding: 10px;
+  margin: 8px 0;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  background: #fff;
+}
+</style>
+</head>
+
+<body>
+
+<h2>🚖 TAXI DISPATCH</h2>
+
+<!-- FORM -->
+<input id="name" placeholder="Passenger Name">
+<input id="phone" placeholder="Phone Number">
+<input id="pickup" placeholder="Pickup Location">
+<input id="drop" placeholder="Drop Location">
+<input id="passengers" type="number" placeholder="Passengers">
+
+<!-- VEHICLE -->
+<div class="section">
+<h3>Vehicle</h3>
+<button onclick="setVehicle('Sedan')">Sedan</button>
+<button onclick="setVehicle('SUV')">SUV</button>
+<button onclick="setVehicle('Luxury')">Luxury</button>
+<div id="vehicleSelected">Selected: None</div>
+</div>
+
+<!-- PAYMENT -->
+<div class="section">
+<h3>Payment</h3>
+<button onclick="setPayment('Cabcharge')">Cabcharge</button>
+<button onclick="setPayment('Credit/Debit')">Card</button>
+<button onclick="setPayment('MPTP')">MPTP</button>
+<button onclick="setPayment('Cash')">Cash</button>
+<div id="paymentSelected">Selected: None</div>
+</div>
+
+<!-- BUTTONS -->
+<div class="section">
+<button onclick="dispatch()">🚖 Dispatch</button>
+<button onclick="sendConfirmation()">📩 Send Confirmation</button>
+</div>
+
+<!-- JOB HISTORY -->
+<h3>📋 Job History</h3>
+<div id="jobList"></div>
+
+<script>
+
+// ===== VARIABLES =====
+let jobCount = localStorage.getItem("jobCount");
+if (!jobCount) jobCount = 1000;
+else jobCount = parseInt(jobCount);
+
+let selectedVehicle = "None";
+let selectedPayment = "None";
+
+// ===== VEHICLE =====
+function setVehicle(v) {
+  selectedVehicle = v;
+  document.getElementById("vehicleSelected").innerText = "Selected: " + v;
+}
+
+// ===== PAYMENT =====
+function setPayment(p) {
+  selectedPayment = p;
+  document.getElementById("paymentSelected").innerText = "Selected: " + p;
+}
+
+// ===== DISPATCH =====
+function dispatch() {
+
+  let name = document.getElementById("name").value;
+  let phone = document.getElementById("phone").value;
+  let pickup = document.getElementById("pickup").value;
+  let drop = document.getElementById("drop").value;
+  let passengers = document.getElementById("passengers").value;
+
+  let time = new Date().toLocaleString();
+
+  let pickupMap = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(pickup);
+  let dropMap = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(drop);
+
+  let message =
+`🚖 TAXI DISPATCH
+🆔 JOB-${jobCount}
+⏰ ${time}
+
+👤 ${name}
+📞 ${phone}
+
+🚗 ${selectedVehicle}
+💳 ${selectedPayment}
+👥 ${passengers}
+
+📍 Pickup: ${pickup}
+📍 ${pickupMap}
+
+📍 Drop: ${drop}
+📍 ${dropMap}`;
+
+  navigator.clipboard.writeText(message);
+
+  localStorage.setItem("jobCount", jobCount + 1);
+
+  alert("Job #" + jobCount + " copied ✔");
+
+  window.open("https://chat.whatsapp.comCWO1XHPoq9tLSk1tEOzV1y?mode=gi_t", "_blank");
+
+  saveJob();
+}
+
+// ===== CONFIRMATION SMS =====
+function sendConfirmation() {
+
+  let name = document.getElementById("name").value;
+  let phone = document.getElementById("phone").value;
+  let pickup = document.getElementById("pickup").value;
+  let drop = document.getElementById("drop").value;
+
+  phone = phone.replace(/\s+/g, '');
+
+  let msg =
+`Hi ${name}
+
+Your Taxi is Confirmed.
+
+Pick up Location - ${pickup}
+Drop Off Location - ${drop}
+
+Driver will contact you Shortly.
+
+📞 0450 678 194
+🌏 www.book13geelongcabs.com.au`;
+
+  window.location.href = "sms:" + phone + "?&body=" + encodeURIComponent(msg);
+}
+
+// ===== SAVE JOB =====
+function saveJob() {
+
+  let jobs = JSON.parse(localStorage.getItem("jobs")) || [];
+
+  jobs.unshift({
+    id: jobCount,
+    name: document.getElementById("name").value,
+    phone: document.getElementById("phone").value,
+    pickup: document.getElementById("pickup").value,
+    drop: document.getElementById("drop").value
+  });
+
+  localStorage.setItem("jobs", JSON.stringify(jobs));
+
+  renderJobs();
+}
+
+// ===== LOAD JOB LIST =====
+function renderJobs() {
+
+  let jobs = JSON.parse(localStorage.getItem("jobs")) || [];
+  let box = document.getElementById("jobList");
+
+  box.innerHTML = "";
+
+  jobs.forEach(job => {
+
+    let div = document.createElement("div");
+    div.className = "box";
+
+    div.innerHTML =
+      `<b>JOB-${job.id}</b><br>
+      ${job.name} → ${job.drop}`;
+
+    div.onclick = function() {
+      document.getElementById("name").value = job.name;
+      document.getElementById("phone").value = job.phone;
+      document.getElementById("pickup").value = job.pickup;
+      document.getElementById("drop").value = job.drop;
+    };
+
+    box.appendChild(div);
+  });
+}
+
+// ===== INIT =====
+window.onload = function() {
+  renderJobs();
+};
+
+</script>
+
+</body>
+</html>
